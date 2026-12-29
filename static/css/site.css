@@ -39,6 +39,9 @@ footer { max-width: 72.5rem; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; col
 .error { margin: .35rem 0 0; color: var(--red); font-weight: 600; }
 .help { margin: .35rem 0 0; color: var(--quiet); font-size: .9375rem; }
 
+.month-total { margin: 0 0 2rem; font-size: 1.125rem; }
+.month-total strong { display: block; font-size: 2.25rem; line-height: 1.2; }
+
 .columns { display: grid; gap: 3rem; }
 .columns > * { min-width: 0; }
 .columns h1, .columns h2 { font-size: 1.5rem; }
@@ -70,6 +73,8 @@ input, select { width: 100%; min-height: 2.85rem; padding: .5rem .7rem; border: 
 .ledger tr > :last-child { padding-right: 0; }
 .ledger .row-actions { width: 1%; padding-left: 1rem; text-align: right; white-space: nowrap; }
 .row-actions a + a { margin-left: .75rem; }
+.with-bar .bar { display: block; height: .7rem; margin: .4rem 0 .3rem; border-radius: 0 4px 4px 0; background: var(--green); }
+.categories .with-bar { width: 60%; padding-right: 1.5rem; }
 /* A cash book closes its total with a double line. */
 .ledger tfoot :is(th, td) { padding: .9rem .75rem .9rem 0; border-bottom: 0; }
 .ledger tfoot .number { font-size: 1.25rem; font-weight: 700; text-decoration: underline double from-font; text-underline-offset: .3em; }

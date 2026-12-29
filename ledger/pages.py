@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET
 from rest_framework.exceptions import ValidationError
@@ -83,8 +84,14 @@ def transactions(request):
             return redirect("transactions")
 
     items, months, month = _filter_by_month(request)
+    today = timezone.localdate()
+    this_month = request.user.transactions.filter(
+        spent_on__year=today.year, spent_on__month=today.month
+    )
     context = {
         "form": form,
+        "today": today,
+        "this_month_total": this_month.aggregate(total=Sum("zar_amount"))["total"],
         "months": months,
         "month": month,
         "page": Paginator(items, PAGE_SIZE).get_page(request.GET.get("page")),
@@ -127,6 +134,8 @@ def summary(request):
     categories = list(items.order_by().values("category").annotate(**totals).order_by("-total"))
     for row in categories:
         row["share"] = round(100 * row["total"] / overall["total"])
+        # Bars are drawn relative to the biggest category, which fills the row.
+        row["bar"] = max(1, round(100 * row["total"] / categories[0]["total"]))
     context = {
         "months": months,
         "month": month,

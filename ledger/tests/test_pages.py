@@ -174,3 +174,18 @@ class MonthAndSummaryTests(PageTestCase):
     def test_empty_summary(self):
         Transaction.objects.all().delete()
         self.assertContains(self.client.get(reverse("summary")), "add some spending")
+
+    def test_bars_are_relative_to_the_biggest_category(self):
+        response = self.client.get(reverse("summary"))
+        self.assertEqual([r["bar"] for r in response.context["categories"]], [100, 8])
+
+    def test_this_month_ignores_older_spending_and_the_filter(self):
+        today = timezone.localdate().isoformat()
+        self.submit(currency="ZAR", amount="7", spent_on=today)
+        expected = sum(
+            item.zar_amount
+            for item in Transaction.objects.all()
+            if item.spent_on.isoformat()[:7] == today[:7]
+        )
+        response = self.client.get(self.page, {"month": "2026-11"})
+        self.assertEqual(response.context["this_month_total"], expected)

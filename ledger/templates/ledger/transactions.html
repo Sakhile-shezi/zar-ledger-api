@@ -3,6 +3,7 @@
 {% block title %}Transactions · ZAR Ledger{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
+{% if months %}<p class="month-total">Spent in {{ today|date:"F Y" }} <strong>{{ this_month_total|rand }}</strong></p>{% endif %}
 <div class="columns">
   <section aria-labelledby="add-heading">
     <h1 id="add-heading">Add spending</h1>

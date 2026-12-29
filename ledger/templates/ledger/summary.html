@@ -10,9 +10,9 @@
 {% if overall.count %}
 <p>You spent <strong>{{ overall.total|rand }}</strong> across {{ overall.count }} transaction{{ overall.count|pluralize }}{% if month %} in {{ month|date:"F Y" }}{% endif %}.</p>
 <h2>By category</h2>
-<table class="ledger compact">
+<table class="ledger compact categories">
   <thead><tr><th>Category</th><th class="number">Share</th><th class="number">In rand</th></tr></thead>
-  <tbody>{% for row in categories %}<tr><td>{{ row.category }}<small>{{ row.count }} transaction{{ row.count|pluralize }}</small></td><td class="number">{% if row.share %}{{ row.share }}%{% else %}Under 1%{% endif %}</td><td class="number"><strong>{{ row.total|rand }}</strong></td></tr>{% endfor %}</tbody>
+  <tbody>{% for row in categories %}<tr><td class="with-bar">{{ row.category }}<span class="bar" style="width: {{ row.bar }}%" aria-hidden="true"></span><small>{{ row.count }} transaction{{ row.count|pluralize }}</small></td><td class="number">{% if row.share %}{{ row.share }}%{% else %}Under 1%{% endif %}</td><td class="number"><strong>{{ row.total|rand }}</strong></td></tr>{% endfor %}</tbody>
   <tfoot><tr><th scope="row" colspan="2">Total</th><td class="number">{{ overall.total|rand }}</td></tr></tfoot>
 </table>
 <h2>Public holidays and other days</h2>
