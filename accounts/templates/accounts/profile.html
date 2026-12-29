@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Your profile · ZAR Ledger{% endblock %}
+{% block content %}
+<h1>Your profile</h1>
+<dl class="details">
+  <div><dt>Username</dt><dd>{{ user.get_username }}</dd></div>
+  <div><dt>Joined</dt><dd>{{ user.date_joined|date:"j F Y" }}</dd></div>
+  <div><dt>Transactions</dt><dd><a href="{% url 'transactions' %}">{{ spending.count }}</a></dd></div>
+  <div><dt>Total spent</dt><dd><a href="{% url 'summary' %}">{{ spending.total|rand }}</a></dd></div>
+</dl>
+
+<h2>Your details</h2>
+<form method="post" novalidate data-busy="Saving…">
+  {% csrf_token %}
+  {% include "field.html" with field=form.first_name %}
+  {% include "field.html" with field=form.last_name %}
+  {% include "field.html" with field=form.email %}
+  <button class="button">Save</button>
+</form>
+
+<h2>Password</h2>
+<p><a href="{% url 'change-password' %}">Change your password</a></p>
+{% endblock %}

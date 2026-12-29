@@ -3,6 +3,8 @@
 {% url 'home' as home_url %}
 {% url 'transactions' as transactions_url %}
 {% url 'summary' as summary_url %}
+{% url 'profile' as profile_url %}
+{% url 'email-users' as email_users_url %}
 {% url 'signup' as signup_url %}
 {% url 'rest_framework:login' as login_url %}
 <link rel="stylesheet" href="{% static 'css/nav.css' %}">
@@ -16,7 +18,8 @@
     <div class="site-account">
       {% if user.is_authenticated %}
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-      <span>{{ user.get_username }}</span>
+      {% if user.is_superuser %}<a href="{{ email_users_url }}"{% if request.path == email_users_url %} aria-current="page"{% endif %}>Email users</a>{% endif %}
+      <a href="{{ profile_url }}" title="Your profile"{% if request.path == profile_url %} aria-current="page"{% endif %}>{{ user.get_username }}</a>
       <form method="post" action="{% url 'rest_framework:logout' %}">{% csrf_token %}<button>Log out</button></form>
       {% else %}
       <a href="{{ signup_url }}"{% if request.path == signup_url %} aria-current="page"{% endif %}>Sign up</a>

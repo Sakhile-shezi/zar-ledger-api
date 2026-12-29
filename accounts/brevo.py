@@ -17,17 +17,33 @@ class EmailBackend(BaseEmailBackend):
         self.api_key = api_key
 
     def send_messages(self, email_messages):
-        sent = 0
+        """Send each message separately, so nobody sees another person's address.
+
+        When the same message goes to many people, one request carries them all.
+        """
+        batches = []
         for message in email_messages:
-            response = httpx.post(
-                API_URL,
-                headers={"api-key": self.api_key},
-                json=self._payload(message),
-                timeout=5.0,
-            )
-            response.raise_for_status()
-            sent += 1
+            payload = self._payload(message)
+            to = payload.pop("to")
+            if not batches or batches[-1][0] != payload:
+                batches.append((payload, []))
+            batches[-1][1].append(to)
+
+        sent = 0
+        for payload, recipients in batches:
+            if len(recipients) == 1:
+                self._post({**payload, "to": recipients[0]}, timeout=5.0)
+            else:
+                versions = [{"to": to} for to in recipients]
+                self._post({**payload, "messageVersions": versions}, timeout=20.0)
+            sent += len(recipients)
         return sent
+
+    def _post(self, payload, timeout):
+        response = httpx.post(
+            API_URL, headers={"api-key": self.api_key}, json=payload, timeout=timeout
+        )
+        response.raise_for_status()
 
     @staticmethod
     def _payload(message) -> dict:

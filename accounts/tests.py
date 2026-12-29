@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -159,6 +159,134 @@ class WelcomeEmailTests(AuthTestCase):
         self.assertEqual(self.login().status_code, 200)
 
 
+class ProfileTests(AuthTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("thandi", "thandi@example.com", PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_needs_a_login(self):
+        self.client.logout()
+        login_url = reverse("rest_framework:login")
+        for name in ("profile", "change-password"):
+            response = self.client.get(reverse(name))
+            self.assertRedirects(response, f"{login_url}?next={reverse(name)}")
+
+    def test_changing_details(self):
+        data = {"first_name": "Thandi", "last_name": "M", "email": "new@example.com"}
+        response = self.client.post(
+            reverse("profile"), {**data, "username": "boss", "is_superuser": "1"}, follow=True
+        )
+        self.assertContains(response, "Your details are saved.")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new@example.com")
+        self.assertEqual(self.user.get_full_name(), "Thandi M")
+        self.assertEqual(self.user.username, "thandi")
+        self.assertFalse(self.user.is_superuser)
+
+    def test_email_must_be_your_own(self):
+        User.objects.create_user("sipho", "sipho@example.com")
+        response = self.client.post(reverse("profile"), {"email": "SIPHO@example.com"})
+        self.assertContains(response, "Another account already uses that email address.")
+        response = self.client.post(reverse("profile"), {"email": "thandi@example.com"})
+        self.assertRedirects(response, reverse("profile"))
+
+    def test_changing_the_password(self):
+        new = "another-good-passphrase"
+        data = {"old_password": "wrong", "new_password1": new, "new_password2": new}
+        response = self.client.post(reverse("change-password"), data)
+        self.assertTrue(response.context["form"].errors)
+
+        response = self.client.post(reverse("change-password"), {**data, "old_password": PASSWORD})
+        self.assertRedirects(response, reverse("profile"))  # Still logged in.
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new))
+
+
+class EmailUsersTests(AuthTestCase):
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser("boss", "boss@example.com", PASSWORD)
+        self.thandi = User.objects.create_user("thandi", "thandi@example.com")
+        self.sipho = User.objects.create_user("sipho", "sipho@example.com")
+        self.no_email = User.objects.create_user("noemail")
+        User.objects.create_user("gone", "gone@example.com", is_active=False)
+        self.client.force_login(self.admin)
+
+    def send(self, name="email-users", **extra):
+        data = {"audience": "everyone", "subject": "News", "message": "Hello <b>all</b>", **extra}
+        return self.client.post(reverse(name), data, follow=True)
+
+    def recipients(self):
+        return sorted(address for message in mail.outbox for address in message.to)
+
+    def test_only_admins_can_use_it(self):
+        for user in (self.thandi, User.objects.create_user("staff", is_staff=True)):
+            self.client.force_login(user)
+            for name in ("email-users", "email-users-test"):
+                self.assertEqual(self.send(name).status_code, 404)
+        self.assertEqual(mail.outbox, [])
+
+    def test_everyone_gets_their_own_email(self):
+        self.assertContains(self.send(), "to 3 people.")
+        self.assertEqual(
+            self.recipients(), ["boss@example.com", "sipho@example.com", "thandi@example.com"]
+        )
+        self.assertTrue(all(len(message.to) == 1 for message in mail.outbox))
+        self.assertIn("Hello <b>all</b>", mail.outbox[0].body)
+        self.assertIn("Hello &lt;b&gt;all&lt;/b&gt;", mail.outbox[0].alternatives[0].content)
+
+    def test_selected_people(self):
+        response = self.send(audience="selected", people=[self.sipho.pk])
+        self.assertContains(response, "to 1 person.")
+        self.assertEqual(self.recipients(), ["sipho@example.com"])
+
+    def test_nobody_selected(self):
+        self.assertContains(self.send(audience="selected"), "Tick at least one person.")
+        self.send(audience="selected", people=[self.no_email.pk])
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_test_only_goes_to_the_admin(self):
+        self.assertContains(self.send("email-users-test"), "Test sent to boss@example.com")
+        self.assertEqual(self.recipients(), ["boss@example.com"])
+
+    @override_settings(DEFAULT_FROM_EMAIL="ZAR Ledger <sender@example.com>")
+    def test_an_admin_without_an_email_gets_the_test_at_the_sender_address(self):
+        User.objects.filter(pk=self.admin.pk).update(email="")
+        self.send("email-users-test")
+        self.assertEqual(self.recipients(), ["sender@example.com"])
+
+    def test_too_many_people(self):
+        with patch("accounts.emails.MAX_RECIPIENTS", 2):
+            self.assertContains(self.send(), "That is 3 people.")
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_refusal_is_explained_and_the_message_is_kept(self):
+        request = httpx.Request("POST", "https://test")
+        reply = httpx.Response(401, json={"message": "Unrecognised IP"}, request=request)
+        with (
+            patch("accounts.brevo.httpx.post", return_value=reply),
+            override_settings(
+                MAILERS={
+                    "default": {
+                        "BACKEND": "accounts.brevo.EmailBackend",
+                        "OPTIONS": {"api_key": "secret"},
+                    }
+                }
+            ),
+            self.assertLogs("accounts.emails", "ERROR"),
+        ):
+            response = self.send()
+        self.assertContains(response, "Brevo answered 401: Unrecognised IP")
+        self.assertContains(response, "Hello &lt;b&gt;all&lt;/b&gt;")
+
+    @override_settings(
+        MAILERS={"default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}}
+    )
+    def test_says_when_email_is_not_set_up(self):
+        self.assertContains(self.send(), "Email isn&#x27;t set up.")
+
+
 class BrevoTests(SimpleTestCase):
     def send(self, status):
         message = mail.EmailMultiAlternatives(
@@ -183,6 +311,23 @@ class BrevoTests(SimpleTestCase):
                 "textContent": "Text",
                 "htmlContent": "<p>HTML</p>",
             },
+        )
+
+    def test_the_same_message_to_many_people_is_one_request(self):
+        messages = [
+            mail.EmailMessage("Hello", "Text", "me@example.com", [f"{name}@example.com"])
+            for name in ("a", "b")
+        ]
+        reply = httpx.Response(201, request=httpx.Request("POST", "https://test"))
+        with patch("accounts.brevo.httpx.post", return_value=reply) as post:
+            sent = EmailBackend(alias="default", api_key="secret").send_messages(messages)
+        self.assertEqual(sent, 2)
+        post.assert_called_once()
+        payload = post.call_args.kwargs["json"]
+        self.assertNotIn("to", payload)
+        self.assertEqual(
+            payload["messageVersions"],
+            [{"to": [{"email": "a@example.com"}]}, {"to": [{"email": "b@example.com"}]}],
         )
 
     def test_a_refusal_is_an_error(self):

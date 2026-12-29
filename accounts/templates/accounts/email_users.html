@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Email users · ZAR Ledger{% endblock %}
+{% block content %}
+<h1>Email users</h1>
+{% if test_sent %}<p class="notice" role="status">Test sent to {{ test_address }}. Check it, then send it to everyone you chose.</p>{% endif %}
+{% if problem %}<p class="error form-error" role="alert">Not sent. {{ problem }}</p>{% endif %}
+<form class="email-users" method="post" action="{% url 'email-users' %}" novalidate data-busy="Sending…">
+  {% csrf_token %}
+  <fieldset data-everyone="{{ everyone }}">
+    <legend>Send to</legend>
+    {% for option in form.audience %}<label class="choice">{{ option.tag }} {{ option.choice_label }}{% if forloop.first %} ({{ everyone }}){% endif %}</label>{% endfor %}
+    <div class="people{% if form.people.errors %} has-error{% endif %}">
+      <label for="find-person">Find a person</label>
+      <input type="search" id="find-person" autocomplete="off">
+      <div class="people-list">
+        {% for option in form.people %}<label class="choice">{{ option.tag }} <span>{{ option.choice_label }}</span></label>{% empty %}<p>Nobody has an email address yet.</p>{% endfor %}
+      </div>
+      {% if form.people.errors %}<p class="error">{{ form.people.errors|join:" " }}</p>{% endif %}
+    </div>
+    <p class="help">Each person gets their own email and can't see who else got it. You can email up to {{ max_recipients }} people at a time.</p>
+  </fieldset>
+  {% include "field.html" with field=form.subject %}
+  {% include "field.html" with field=form.message %}
+  <p class="actions">
+    <button class="button" data-send>Send</button>
+    <button class="button secondary" formaction="{% url 'email-users-test' %}">Send a test to {{ test_address }}</button>
+  </p>
+</form>
+{% endblock %}

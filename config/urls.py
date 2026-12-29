@@ -5,7 +5,16 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from accounts.views import HomePage, LoginPage, LoginView, RegisterView, SignupPage
+from accounts.views import (
+    ChangePasswordPage,
+    HomePage,
+    LoginPage,
+    LoginView,
+    RegisterView,
+    SignupPage,
+    email_users,
+    profile,
+)
 
 auth_pages = [
     path("login/", LoginPage.as_view(), name="login"),
@@ -15,6 +24,10 @@ auth_pages = [
 urlpatterns = [
     path("", HomePage.as_view(), name="home"),
     path("signup/", SignupPage.as_view(), name="signup"),
+    path("profile/", profile, name="profile"),
+    path("profile/password/", ChangePasswordPage.as_view(), name="change-password"),
+    path("email-users/", email_users, name="email-users"),
+    path("email-users/test/", email_users, {"is_test": True}, name="email-users-test"),
     path("admin/", admin.site.urls),
     # REST Framework's own pages look for login and logout under this namespace.
     path("", include((auth_pages, "rest_framework"))),

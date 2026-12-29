@@ -19,6 +19,8 @@ Built with Django and Django REST Framework.
 - Totals by category, and for public holidays versus ordinary days
 - Filters by date range, currency, category and holiday
 - Sign-up with a welcome email, and limits on repeated attempts
+- A profile page to change your details and password
+- Admins can email everyone, or the people they pick
 - JWT login for API clients, session login for the browser
 - Each user sees only their own transactions
 - Interactive API docs
@@ -124,7 +126,7 @@ them on every push.
 ## Deploying to Render
 
 The app runs on [Render](https://render.com), with its database on
-[Neon](https://neon.com) and welcome emails sent through
+[Neon](https://neon.com) and emails sent through
 [Brevo](https://www.brevo.com).
 
 1. Create a Neon project and copy its connection string with connection pooling off.
@@ -138,7 +140,7 @@ Without a Brevo key the app still works, but sends no emails.
 
 ```
 config/            Settings and top-level URLs
-accounts/          Home and sign-up pages, login and admin creation
+accounts/          Home, sign-up and profile pages, login and emails
 templates/         The site menu and shared page parts
 static/            Styles, scripts and the font
 ledger/

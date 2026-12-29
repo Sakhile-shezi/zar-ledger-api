@@ -1,0 +1,8 @@
+{% autoescape off %}{{ subject }}
+
+{{ message }}
+
+Open ZAR Ledger: {{ app_url }}
+
+You're getting this email because you have a ZAR Ledger account.
+{% endautoescape %}

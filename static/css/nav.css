@@ -1,6 +1,6 @@
 .site-nav { background: #0b5c45; font: 16px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
 .site-nav > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; max-width: 1160px; margin: 0 auto; padding: 10px 20px; }
-.site-nav a, .site-nav button, .site-nav span { padding: 4px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #fff; font: inherit; text-decoration: none; }
+.site-nav a, .site-nav button { padding: 4px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #fff; font: inherit; text-decoration: none; }
 .site-nav a:hover, .site-nav button:hover, .site-nav a[aria-current] { border-bottom-color: #fff; color: #fff; }
 .site-nav a:focus-visible, .site-nav button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .site-nav button { cursor: pointer; }
