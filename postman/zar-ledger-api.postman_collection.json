@@ -1,0 +1,439 @@
+{
+  "info": {
+    "name": "ZAR Ledger API",
+    "description": "Select the ZAR Ledger Local environment, fill in username and password, then run Obtain JWT Token first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Obtain JWT Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const { access, refresh } = pm.response.json();",
+              "    pm.environment.set(\"access_token\", access);",
+              "    pm.environment.set(\"refresh_token\", refresh);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/auth/token/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "token",
+            ""
+          ]
+        },
+        "description": "Run this first. Saves the token for every other request.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Refresh JWT Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "if (pm.response.code === 200) {",
+              "    pm.environment.set(\"access_token\", pm.response.json().access);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/auth/token/refresh/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "token",
+            "refresh",
+            ""
+          ]
+        },
+        "description": "Gets a new access token without logging in again.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Create Transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const transaction = pm.response.json();",
+              "    pm.environment.set(\"transaction_id\", transaction.id);",
+              "",
+              "    pm.test(\"Rand value matches the exchange rate\", () => {",
+              "        const expected = Number(transaction.amount) * Number(transaction.exchange_rate);",
+              "        pm.expect(Number(transaction.zar_amount)).to.be.closeTo(expected, 0.01);",
+              "    });",
+              "    pm.test(\"16 December is flagged as a public holiday\", () => {",
+              "        pm.expect(transaction.is_public_holiday).to.equal(true);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"25.00\",\n  \"currency\": \"USD\",\n  \"category\": \"Software\",\n  \"description\": \"Created by Postman\",\n  \"spent_on\": \"2026-12-16\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "List Transactions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Response is a page of transactions\", () => {",
+              "    const page = pm.response.json();",
+              "    pm.expect(page).to.include.keys(\"count\", \"next\", \"previous\", \"results\");",
+              "    pm.expect(page.results).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            ""
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "Filter Transactions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Every result matches the filters\", () => {",
+              "    pm.response.json().results.forEach((transaction) => {",
+              "        pm.expect(transaction.currency).to.equal(\"USD\");",
+              "        pm.expect(transaction.spent_on >= \"2026-12-01\").to.equal(true);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/?currency=USD&spent_on__gte=2026-12-01",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            ""
+          ],
+          "query": [
+            {
+              "key": "currency",
+              "value": "USD"
+            },
+            {
+              "key": "spent_on__gte",
+              "value": "2026-12-01"
+            }
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "Update Transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Description was changed\", () => {",
+              "    pm.expect(pm.response.json().description).to.equal(\"Updated by Postman\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/{{transaction_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{transaction_id}}",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Updated by Postman\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Analytics Summary",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"Category totals add up to the overall total\", () => {",
+              "    const summary = pm.response.json();",
+              "    const sum = summary.by_category.reduce((total, row) => total + Number(row.total_zar), 0);",
+              "    pm.expect(sum).to.be.closeTo(Number(summary.total_zar), 0.01);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/analytics/summary/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "analytics",
+            "summary",
+            ""
+          ]
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "Reject Negative Amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+              "",
+              "pm.test(\"Error points to the amount\", () => {",
+              "    pm.expect(pm.response.json()).to.have.property(\"amount\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"-5\",\n  \"currency\": \"USD\",\n  \"category\": \"Software\",\n  \"description\": \"Created by Postman\",\n  \"spent_on\": \"2026-12-16\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Reject Missing Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            ""
+          ]
+        },
+        "description": "",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Delete Transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/transactions/{{transaction_id}}/",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{transaction_id}}",
+            ""
+          ]
+        },
+        "description": "Removes the transaction made by Create Transaction."
+      }
+    }
+  ]
+}

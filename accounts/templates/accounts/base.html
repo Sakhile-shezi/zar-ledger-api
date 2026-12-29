@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ZAR Ledger{% endblock %}</title>
+  <style>
+    :root { color-scheme: light dark; --accent: light-dark(#0b6b4f, #6fd3ae); --on-accent: light-dark(#fff, #06281d); --line: light-dark(#8a948f, #6d7873); --error: light-dark(#b3261e, #ffb4ab); }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; background: light-dark(#f7f8f6, #141816); color: light-dark(#1b211e, #e6ebe8); }
+    main { max-width: 34rem; margin: 0 auto; padding: 4rem 1.25rem; }
+    h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .75rem; }
+    a { color: var(--accent); }
+    .button { display: inline-block; padding: .65rem 1.25rem; border: 0; border-radius: .4rem; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .button:disabled { opacity: .6; cursor: default; }
+    label { display: block; margin-top: 1.25rem; font-weight: 600; }
+    input { width: 100%; margin-top: .3rem; padding: .6rem; border: 1px solid var(--line); border-radius: .4rem; font: inherit; }
+    .error { margin: .3rem 0 0; color: var(--error); }
+    form .button { margin-top: 1.5rem; }
+  </style>
+</head>
+<body><main>{% block content %}{% endblock %}</main></body>
+</html>

@@ -1,0 +1,147 @@
+# ZAR Ledger API
+
+A REST API for tracking spending in any currency. Each transaction is converted
+to South African rand at the rate for the day it was spent, and marked if that
+day was a South African public holiday.
+
+Built with Django and Django REST Framework.
+
+## Features
+
+- Converts to rand using rates from [Frankfurter](https://frankfurter.dev)
+- Flags public holidays using [Nager.Date](https://date.nager.at)
+- Totals by category, and for public holidays versus ordinary days
+- Filters by date range, currency, category and holiday
+- Sign-up page and endpoint, with limits on repeated attempts
+- JWT login for API clients, session login for the browser
+- Each user sees only their own transactions
+- Interactive API docs
+
+Neither external API needs a key. Lookups are cached, and an outage returns a
+clear `503` instead of saving a transaction without its rate or holiday check.
+
+## Getting started
+
+Needs Python 3.12 or newer.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env             # Also works in PowerShell
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Then open:
+
+- <http://127.0.0.1:8000/> to sign up or log in
+- <http://127.0.0.1:8000/api/docs/> for the API docs
+- <http://127.0.0.1:8000/api/transactions/> to use the API in the browser (log in at the top right)
+- <http://127.0.0.1:8000/admin/> to manage users
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register/` | Create an account |
+| POST | `/api/auth/token/` | Get access and refresh tokens |
+| POST | `/api/auth/token/refresh/` | Get a new access token |
+| GET, POST | `/api/transactions/` | List or create transactions |
+| GET, PUT, PATCH, DELETE | `/api/transactions/{id}/` | Read, change or delete one |
+| GET | `/api/analytics/summary/` | Rand totals |
+
+The list and the summary accept the same filters: `currency`, `category`,
+`is_public_holiday`, `spent_on`, `spent_on__gte` and `spent_on__lte`. For example:
+
+```
+/api/analytics/summary/?spent_on__gte=2026-12-01&spent_on__lte=2026-12-31
+```
+
+Lists return 50 transactions per page. Use `?page=2` for the next page.
+
+## Example
+
+Get a token:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth/token/ \
+  -H "Content-Type: application/json" \
+  -d '{"username": "you", "password": "your-password"}'
+```
+
+Create a transaction:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/transactions/ \
+  -H "Authorization: Bearer <access token>" \
+  -H "Content-Type: application/json" \
+  -d '{"amount": "25.00", "currency": "USD", "category": "Software", "description": "Cloud hosting", "spent_on": "2026-12-16"}'
+```
+
+Response:
+
+```json
+{
+  "id": 1,
+  "amount": "25.00",
+  "currency": "USD",
+  "exchange_rate": "17.629600",
+  "zar_amount": "440.74",
+  "category": "Software",
+  "description": "Cloud hosting",
+  "spent_on": "2026-12-16",
+  "is_public_holiday": true,
+  "holiday_name": "Day of Reconciliation",
+  "created_at": "2026-12-27T15:43:46.409914+02:00"
+}
+```
+
+## Postman
+
+Import both files from the [postman](postman) folder and select the
+**ZAR Ledger Local** environment. Fill in `username` and `password`, then run
+**Obtain JWT Token** first. The token is saved for the other requests.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python manage.py test
+ruff check .
+```
+
+The tests replace both external APIs, so they run offline. GitHub Actions runs
+them on every push.
+
+## Deploying to Render
+
+[render.yaml](render.yaml) describes the web service and its PostgreSQL database.
+
+1. Push the project to GitHub.
+2. In Render, choose **New > Blueprint** and select the repository.
+3. Enter an admin username and password when asked, then apply.
+
+Render's free database expires after 30 days. To keep data for longer, upgrade it
+or point `DATABASE_URL` at another PostgreSQL database.
+
+## Project layout
+
+```
+config/            Settings and top-level URLs
+accounts/          Home and sign-up pages, login and admin creation
+ledger/
+  models.py        The Transaction model
+  serializers.py   Input validation and output format
+  services.py      Exchange-rate and holiday lookups
+  filters.py       Filters shared by the list and the summary
+  views.py         API endpoints
+  tests/           Test suite
+```
+
+## Configuration
+
+Settings are read from environment variables or `.env`. See
+[.env.example](.env.example). Debug is off by default, and the app won't start
+without `DJANGO_SECRET_KEY` unless debug is on.
