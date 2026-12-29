@@ -1,0 +1,27 @@
+{# The site menu. Every page includes this, so change links here only. #}
+{% load static %}
+{% url 'home' as home_url %}
+{% url 'transactions' as transactions_url %}
+{% url 'summary' as summary_url %}
+{% url 'signup' as signup_url %}
+{% url 'rest_framework:login' as login_url %}
+<link rel="stylesheet" href="{% static 'css/nav.css' %}">
+<nav class="site-nav" aria-label="Main">
+  <div>
+    <a class="site-name" href="{{ home_url }}">ZAR Ledger</a>
+    {% if user.is_authenticated %}
+    <a href="{{ transactions_url }}"{% if request.path == transactions_url %} aria-current="page"{% endif %}>Transactions</a>
+    <a href="{{ summary_url }}"{% if request.path == summary_url %} aria-current="page"{% endif %}>Summary</a>
+    {% endif %}
+    <div class="site-account">
+      {% if user.is_authenticated %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+      <span>{{ user.get_username }}</span>
+      <form method="post" action="{% url 'rest_framework:logout' %}">{% csrf_token %}<button>Log out</button></form>
+      {% else %}
+      <a href="{{ signup_url }}"{% if request.path == signup_url %} aria-current="page"{% endif %}>Sign up</a>
+      <a href="{{ login_url }}"{% if request.path == login_url %} aria-current="page"{% endif %}>Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>

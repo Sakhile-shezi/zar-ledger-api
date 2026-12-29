@@ -1,17 +1,24 @@
 from django.contrib import admin
+from django.contrib.auth.views import LogoutView
 from django.urls import include, path
-from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from accounts.views import LoginView, RegisterView
+from accounts.views import HomePage, LoginPage, LoginView, RegisterView, SignupPage
+
+auth_pages = [
+    path("login/", LoginPage.as_view(), name="login"),
+    path("logout/", LogoutView.as_view(), name="logout"),
+]
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="accounts/home.html"), name="home"),
-    path("signup/", TemplateView.as_view(template_name="accounts/signup.html"), name="signup"),
+    path("", HomePage.as_view(), name="home"),
+    path("signup/", SignupPage.as_view(), name="signup"),
     path("admin/", admin.site.urls),
-    path("api-auth/", include("rest_framework.urls")),
+    # REST Framework's own pages look for login and logout under this namespace.
+    path("", include((auth_pages, "rest_framework"))),
+    path("", include("ledger.page_urls")),
     path("api/auth/register/", RegisterView.as_view(), name="register"),
     path("api/auth/token/", LoginView.as_view(), name="token_obtain_pair"),
     path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
@@ -23,7 +30,9 @@ urlpatterns = [
     path(
         "api/docs/",
         SpectacularSwaggerView.as_view(
-            url_name="api-schema", permission_classes=[AllowAny]
+            url_name="api-schema",
+            template_name="api_docs.html",
+            permission_classes=[AllowAny],
         ),
         name="api-docs",
     ),

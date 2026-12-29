@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Summary · ZAR Ledger{% endblock %}
+{% block main_class %}medium{% endblock %}
+{% block content %}
+<div class="heading-row">
+  <h1>Summary</h1>
+  {% include "ledger/_month.html" %}
+</div>
+{% if overall.count %}
+<p>You spent <strong>{{ overall.total|rand }}</strong> across {{ overall.count }} transaction{{ overall.count|pluralize }}{% if month %} in {{ month|date:"F Y" }}{% endif %}.</p>
+<h2>By category</h2>
+<table class="ledger compact">
+  <thead><tr><th>Category</th><th class="number">Share</th><th class="number">In rand</th></tr></thead>
+  <tbody>{% for row in categories %}<tr><td>{{ row.category }}<small>{{ row.count }} transaction{{ row.count|pluralize }}</small></td><td class="number">{% if row.share %}{{ row.share }}%{% else %}Under 1%{% endif %}</td><td class="number"><strong>{{ row.total|rand }}</strong></td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th scope="row" colspan="2">Total</th><td class="number">{{ overall.total|rand }}</td></tr></tfoot>
+</table>
+<h2>Public holidays and other days</h2>
+<table class="ledger compact">
+  <thead><tr><th>Day</th><th class="number">In rand</th></tr></thead>
+  <tbody>
+    <tr><td>Public holidays<small>{{ holidays.count }} transaction{{ holidays.count|pluralize }}</small></td><td class="number"><strong>{{ holidays.total|rand }}</strong></td></tr>
+    <tr><td>Other days<small>{{ other_days.count }} transaction{{ other_days.count|pluralize }}</small></td><td class="number"><strong>{{ other_days.total|rand }}</strong></td></tr>
+  </tbody>
+</table>
+{% elif month %}
+<p>Nothing recorded for {{ month|date:"F Y" }}. <a href="{% url 'summary' %}">Show all months</a></p>
+{% else %}
+<p>Your totals will appear here once you <a href="{% url 'transactions' %}">add some spending</a>.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "rest_framework/base.html" %}
+{% block title %}{{ name }} · ZAR Ledger{% endblock %}
+{% block meta %}{{ block.super }}<meta name="viewport" content="width=device-width, initial-scale=1">{% endblock %}
+{% block navbar %}{% include "nav.html" %}{% endblock %}

@@ -1,0 +1,7 @@
+{% csrf_token %}
+{% if form.errors %}<p class="error form-error" role="alert">{% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% else %}Not saved yet. Fix the part marked in red.{% endif %}</p>{% endif %}
+{% include "field.html" with field=form.amount %}
+{% include "field.html" with field=form.currency %}
+{% include "field.html" with field=form.spent_on %}
+{% include "field.html" with field=form.category %}
+{% include "field.html" with field=form.description %}

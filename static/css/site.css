@@ -1,0 +1,91 @@
+/* Chosen because its digits and letters are hard to mix up. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #10201a);
+  --ink: light-dark(#14261f, #e4eee9);
+  --quiet: light-dark(#52655d, #a3b5ad);
+  --green: light-dark(#0b5c45, #7fd6b5);
+  --on-green: light-dark(#ffffff, #08271c);
+  --feint: light-dark(#cfe0d8, #2c4339); /* The ruled lines of a cash book. */
+  --wash: light-dark(#edf5f1, #193028);
+  --border: light-dark(#73877e, #7d938a);
+  --red: light-dark(#a8201a, #ffb0a8);
+  --on-red: light-dark(#ffffff, #3b0703);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+main { margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+.narrow { max-width: 34rem; }
+.medium { max-width: 44rem; }
+.wide { max-width: 72.5rem; }
+h1, h2 { margin: 0 0 1rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.375rem; }
+.medium h2 { margin-top: 2.5rem; }
+a { color: var(--green); text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+footer { max-width: 72.5rem; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; color: var(--quiet); font-size: .9375rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.notice { margin: 0 0 2rem; padding: .75rem 1rem; border-left: 4px solid var(--green); background: var(--wash); }
+.error { margin: .35rem 0 0; color: var(--red); font-weight: 600; }
+.help { margin: .35rem 0 0; color: var(--quiet); font-size: .9375rem; }
+
+.columns { display: grid; gap: 3rem; }
+.columns > * { min-width: 0; }
+.columns h1, .columns h2 { font-size: 1.5rem; }
+.heading-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1.5rem; margin-bottom: 1rem; }
+.heading-row > :is(h1, h2) { margin: 0; }
+.month { display: flex; align-items: center; gap: .6rem; }
+.month select { width: auto; }
+
+.field { margin-bottom: 1.15rem; }
+.form-error { margin: 0 0 1.15rem; }
+label { font-weight: 600; }
+input, select { width: 100%; min-height: 2.85rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 3px; background: var(--paper); color: inherit; font: inherit; }
+.field :is(input, select) { margin-top: .3rem; }
+.has-error :is(input, select) { border: 2px solid var(--red); }
+.button { display: inline-block; min-height: 2.85rem; padding: .6rem 1.4rem; border: 0; border-radius: 3px; background: var(--green); color: var(--on-green); font: inherit; font-weight: 700; line-height: 1.65rem; text-decoration: none; cursor: pointer; }
+.button:hover { filter: brightness(1.12); }
+.button:disabled { opacity: .65; cursor: default; }
+.button.danger { background: var(--red); color: var(--on-red); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.75rem; }
+
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger caption { padding-bottom: .5rem; color: var(--quiet); text-align: left; }
+.ledger th { text-align: left; }
+.ledger thead th { padding: .4rem .75rem .4rem 0; border-bottom: 2px solid var(--green); }
+.ledger td { padding: .8rem .75rem .8rem 0; border-bottom: 1px solid var(--feint); vertical-align: top; overflow-wrap: anywhere; }
+.ledger small { display: block; color: var(--quiet); font-size: .9375rem; }
+.ledger .holiday { color: var(--green); }
+.ledger .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledger tr > :last-child { padding-right: 0; }
+.ledger .row-actions { width: 1%; padding-left: 1rem; text-align: right; white-space: nowrap; }
+.row-actions a + a { margin-left: .75rem; }
+/* A cash book closes its total with a double line. */
+.ledger tfoot :is(th, td) { padding: .9rem .75rem .9rem 0; border-bottom: 0; }
+.ledger tfoot .number { font-size: 1.25rem; font-weight: 700; text-decoration: underline double from-font; text-underline-offset: .3em; }
+.pages { display: flex; gap: 1.5rem; }
+
+@media (min-width: 60rem) {
+  .columns { grid-template-columns: 21rem 1fr; gap: 4.5rem; }
+}
+
+@media (max-width: 36rem) {
+  .ledger:not(.compact) thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .ledger:not(.compact) :is(tbody, tfoot) tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; padding: .9rem 0; border-bottom: 1px solid var(--feint); }
+  .ledger:not(.compact) tfoot tr { border-bottom: 0; }
+  .ledger:not(.compact) :is(tbody, tfoot) :is(td, th) { padding: 0; border: 0; }
+  .ledger:not(.compact) tbody td:first-child { grid-column: 1; grid-row: 1 / span 2; }
+  .ledger:not(.compact) td[data-label="In rand"] { grid-column: 2; grid-row: 1; }
+  .ledger:not(.compact) td[data-label="You paid"] { grid-column: 2; grid-row: 2; color: var(--quiet); }
+  .ledger:not(.compact) .row-actions { grid-column: 1 / -1; width: auto; padding-top: .4rem; text-align: left; }
+}

@@ -13,6 +13,9 @@ HOLIDAYS_URL = "https://date.nager.at/api/v3/PublicHolidays/{year}/ZA"
 
 ONE_DAY = 60 * 60 * 24
 
+# Largest value that fits in Transaction.zar_amount.
+MAX_ZAR_AMOUNT = Decimal("9999999999.99")
+
 
 class UpstreamUnavailable(APIException):
     """An external API failed, so the request may succeed if retried."""
@@ -86,3 +89,28 @@ def get_sa_holiday_name(spent_on: date) -> str:
         cache.set(cache_key, holidays, timeout=ONE_DAY * 7)
 
     return holidays.get(spent_on.isoformat(), "")
+
+
+def get_derived_fields(amount: Decimal, currency: str, spent_on: date, previous=None) -> dict:
+    """Work out the rand value and holiday details of a transaction.
+
+    Pass the saved transaction as `previous` when editing, so that only the parts
+    affected by the edit are looked up again.
+    """
+    derived = {}
+    date_changed = previous is None or spent_on != previous.spent_on
+
+    if date_changed or (amount, currency) != (previous.amount, previous.currency):
+        rate = get_zar_rate(currency, spent_on)
+        zar_amount = amount * rate
+        if zar_amount > MAX_ZAR_AMOUNT:
+            raise ValidationError({"amount": "The rand value is too large."})
+        derived["exchange_rate"] = rate.quantize(Decimal("0.000001"))
+        derived["zar_amount"] = zar_amount.quantize(Decimal("0.01"))
+
+    if date_changed:
+        holiday_name = get_sa_holiday_name(spent_on)
+        derived["holiday_name"] = holiday_name
+        derived["is_public_holiday"] = bool(holiday_name)
+
+    return derived

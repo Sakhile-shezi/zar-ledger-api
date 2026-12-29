@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Transactions · ZAR Ledger{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<div class="columns">
+  <section aria-labelledby="add-heading">
+    <h1 id="add-heading">Add spending</h1>
+    <form method="post" action="{% url 'transactions' %}" novalidate data-busy="Saving…">
+      {% include "ledger/_form.html" %}
+      <button class="button">Save</button>
+      <p class="help">The rand value and public holiday are worked out for you.</p>
+    </form>
+  </section>
+
+  <section aria-labelledby="list-heading">
+    <div class="heading-row">
+      <h2 id="list-heading">Your spending</h2>
+      {% include "ledger/_month.html" %}
+    </div>
+    {% if page.object_list %}
+    <table class="ledger">
+      <thead><tr><th>What</th><th class="number">You paid</th><th class="number">In rand</th><th><span class="visually-hidden">Change</span></th></tr></thead>
+      <tbody>
+        {% for item in page %}
+        <tr>
+          <td data-label="What">
+            {{ item.description|default:item.category }}
+            <small>{{ item.spent_on|date:"j F Y" }}{% if item.description %}, {{ item.category }}{% endif %}</small>
+            {% if item.is_public_holiday %}<small class="holiday">Public holiday: {{ item.holiday_name }}</small>{% endif %}
+          </td>
+          <td class="number" data-label="You paid">{% if item.currency == "ZAR" %}In rand{% else %}{{ item.currency }} {{ item.amount|amount }}<small>1 {{ item.currency }} = R{{ item.exchange_rate|rate }}</small>{% endif %}</td>
+          <td class="number" data-label="In rand"><strong>{{ item.zar_amount|rand }}</strong></td>
+          <td class="row-actions">
+            <a href="{% url 'edit-transaction' item.pk %}">Edit<span class="visually-hidden"> {{ item.description|default:item.category }}, {{ item.zar_amount|rand }}</span></a>
+            <a href="{% url 'delete-transaction' item.pk %}">Delete<span class="visually-hidden"> {{ item.description|default:item.category }}, {{ item.zar_amount|rand }}</span></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Total{% if month %} for {{ month|date:"F Y" }}{% endif %}</th><td class="number">{{ total|rand }}</td><td></td></tr></tfoot>
+    </table>
+    {% if page.paginator.num_pages > 1 %}
+    <p class="pages">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if month %}&amp;month={{ month|date:'Y-m' }}{% endif %}">Newer</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if month %}&amp;month={{ month|date:'Y-m' }}{% endif %}">Older</a>{% endif %}
+    </p>
+    {% endif %}
+    {% elif month %}
+    <p>Nothing recorded for {{ month|date:"F Y" }}. <a href="{% url 'transactions' %}">Show all months</a></p>
+    {% else %}
+    <p>Nothing here yet. Fill in the form, choose Save, and your spending will be listed here with its rand value.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

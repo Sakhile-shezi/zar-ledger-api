@@ -60,6 +60,62 @@ class RegisterTests(AuthTestCase):
         self.assertEqual(statuses, [401] * 10 + [429])
 
 
+class PageTests(AuthTestCase):
+    def signup(self, **overrides):
+        data = {"username": "thandi", "password1": PASSWORD, "password2": PASSWORD, **overrides}
+        return self.client.post(reverse("signup"), data, follow=True)
+
+    def test_signing_up_logs_you_in(self):
+        response = self.signup()
+        self.assertRedirects(response, reverse("transactions"))
+        self.assertContains(response, "Welcome, thandi.")
+
+    def test_signup_mistakes(self):
+        User.objects.create_user("Sipho")
+        cases = [
+            {"password2": "other"},
+            {"password1": "1", "password2": "1"},
+            {"username": "sipho"},
+        ]
+        for data in cases:
+            with self.subTest(**data):
+                self.assertTrue(self.signup(**data).context["form"].errors)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_login_page(self):
+        User.objects.create_user("thandi", password=PASSWORD)
+        url = reverse("rest_framework:login")
+        response = self.client.post(url, {"username": "thandi", "password": "wrong"})
+        self.assertContains(response, "don't match")
+        response = self.client.post(url, {"username": "thandi", "password": PASSWORD})
+        self.assertRedirects(response, reverse("transactions"))
+
+    def test_login_page_limits_attempts(self):
+        url = reverse("rest_framework:login")
+        data = {"username": "thandi", "password": "wrong"}
+        statuses = [self.client.post(url, data).status_code for _ in range(11)]
+        self.assertEqual(statuses, [200] * 10 + [429])
+
+    def test_menu_is_on_every_page(self):
+        open_pages = ["home", "signup", "rest_framework:login", "api-docs", "transaction-list"]
+        for name in open_pages:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name), HTTP_ACCEPT="text/html")
+                self.assertContains(response, "Log in</a>", status_code=response.status_code)
+        self.assertContains(self.client.get("/nope/"), 'class="site-nav"', status_code=404)
+
+        self.signup()
+        for name in ["transactions", "summary", "api-docs", "transaction-list"]:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name), HTTP_ACCEPT="text/html")
+                self.assertContains(response, "Log out</button>")
+
+    def test_logged_in_users_skip_the_front_door(self):
+        self.signup()
+        for name in ("home", "signup", "rest_framework:login"):
+            self.assertRedirects(self.client.get(reverse(name)), reverse("transactions"))
+
+
 class CreateAdminTests(TestCase):
     def run_command(self, **env):
         with patch.dict(os.environ, env):

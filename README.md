@@ -1,6 +1,6 @@
-# ZAR Ledger API
+# ZAR Ledger
 
-A REST API for tracking spending in any currency. Each transaction is converted
+A web app and REST API for tracking spending in any currency. Each transaction is converted
 to South African rand at the rate for the day it was spent, and marked if that
 day was a South African public holiday.
 
@@ -8,6 +8,8 @@ Built with Django and Django REST Framework.
 
 ## Features
 
+- Simple pages to add, edit and delete spending, with monthly totals
+- Reads amounts however people type them, such as `1250.50`, `1 250,50` or `R1,250.50`
 - Converts to rand using rates from [Frankfurter](https://frankfurter.dev)
 - Flags public holidays using [Nager.Date](https://date.nager.at)
 - Totals by category, and for public holidays versus ordinary days
@@ -38,10 +40,10 @@ Then open:
 
 - <http://127.0.0.1:8000/> to sign up or log in
 - <http://127.0.0.1:8000/api/docs/> for the API docs
-- <http://127.0.0.1:8000/api/transactions/> to use the API in the browser (log in at the top right)
+- <http://127.0.0.1:8000/api/transactions/> to try the API in the browser
 - <http://127.0.0.1:8000/admin/> to manage users
 
-## Endpoints
+## API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -131,12 +133,16 @@ or point `DATABASE_URL` at another PostgreSQL database.
 ```
 config/            Settings and top-level URLs
 accounts/          Home and sign-up pages, login and admin creation
+templates/         The site menu and shared page parts
+static/            Styles, scripts and the font
 ledger/
   models.py        The Transaction model
   serializers.py   Input validation and output format
   services.py      Exchange-rate and holiday lookups
   filters.py       Filters shared by the list and the summary
   views.py         API endpoints
+  pages.py         The web pages
+  forms.py         The spending form and how amounts are read
   tests/           Test suite
 ```
 

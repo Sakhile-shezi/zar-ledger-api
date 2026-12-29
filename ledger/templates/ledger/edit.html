@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Edit transaction · ZAR Ledger{% endblock %}
+{% block content %}
+<h1>Edit transaction</h1>
+<p>If you change the amount, currency or date, the rand value is worked out again.</p>
+<form method="post" novalidate data-busy="Saving…">
+  {% include "ledger/_form.html" %}
+  <p class="actions"><button class="button">Save</button> <a href="{% url 'transactions' %}">Cancel</a></p>
+</form>
+{% endblock %}

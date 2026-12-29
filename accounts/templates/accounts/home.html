@@ -1,13 +1,17 @@
-{% extends "accounts/base.html" %}
+{% extends "base.html" %}
 {% block content %}
-<h1>ZAR Ledger</h1>
-<p>Record what you spend in any currency. Each transaction is converted to rand at that day's rate and marked if it was a South African public holiday.</p>
-{% if user.is_authenticated %}
-<p><a class="button" href="{% url 'transaction-list' %}">Your transactions</a></p>
-<p><a href="{% url 'analytics-summary' %}">Spending summary</a></p>
-{% else %}
-<p><a class="button" href="{% url 'signup' %}">Sign up</a></p>
-<p>Already have an account? <a href="{% url 'rest_framework:login' %}?next={% url 'transaction-list' %}">Log in</a></p>
-{% endif %}
-<p>Building something? Read the <a href="{% url 'api-docs' %}">API docs</a>.</p>
+<h1>Know what you spent, in rand</h1>
+<p>Write down what you paid in dollars, pounds, pula or rand. ZAR Ledger finds that day's exchange rate and keeps your total in rand.</p>
+<table class="ledger example">
+  <caption>What an entry looks like</caption>
+  <thead><tr><th>What</th><th class="number">You paid</th><th class="number">In rand</th></tr></thead>
+  <tbody>
+    <tr>
+      <td data-label="What">Cloud hosting<small>16 December 2026, Day of Reconciliation</small></td>
+      <td class="number" data-label="You paid">USD 25.00</td>
+      <td class="number" data-label="In rand"><strong>R440.74</strong></td>
+    </tr>
+  </tbody>
+</table>
+<p class="actions"><a class="button" href="{% url 'signup' %}">Sign up</a> <a href="{% url 'rest_framework:login' %}">Log in</a></p>
 {% endblock %}

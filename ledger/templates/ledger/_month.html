@@ -1,0 +1,10 @@
+{% if months %}
+<form class="month" method="get">
+  <label for="month">Show</label>
+  <select id="month" name="month" data-autosubmit>
+    <option value="">All months</option>
+    {% for item in months %}<option value="{{ item|date:'Y-m' }}"{% if item == month %} selected{% endif %}>{{ item|date:"F Y" }}</option>{% endfor %}
+  </select>
+  <noscript><button class="button">Show</button></noscript>
+</form>
+{% endif %}
