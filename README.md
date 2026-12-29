@@ -4,6 +4,10 @@ A web app and REST API for tracking spending in any currency. Each transaction i
 to South African rand at the rate for the day it was spent, and marked if that
 day was a South African public holiday.
 
+**Live site:** <https://zar-ledger-api.onrender.com> (the first visit can take up to a minute while the free server wakes up)
+
+![The transactions page, with a form for adding spending and a list with rand totals](docs/screenshot.png)
+
 Built with Django and Django REST Framework.
 
 ## Features
