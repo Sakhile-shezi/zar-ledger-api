@@ -3,12 +3,16 @@ from io import StringIO
 from typing import Any
 from unittest.mock import patch
 
+import httpx
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
+
+from accounts.brevo import EmailBackend
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery"
@@ -22,7 +26,12 @@ class AuthTestCase(APITestCase):
         self.addCleanup(cache.clear)
 
     def register(self, username="thandi", password=PASSWORD, **extra):
-        data = {"username": username, "password": password, **extra}
+        data = {
+            "username": username,
+            "email": f"{username}@example.com",
+            "password": password,
+            **extra,
+        }
         return self.client.post(reverse("register"), data, format="json")
 
     def login(self, password=PASSWORD):
@@ -62,7 +71,13 @@ class RegisterTests(AuthTestCase):
 
 class PageTests(AuthTestCase):
     def signup(self, **overrides):
-        data = {"username": "thandi", "password1": PASSWORD, "password2": PASSWORD, **overrides}
+        data = {
+            "username": "thandi",
+            "email": "thandi@example.com",
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+            **overrides,
+        }
         return self.client.post(reverse("signup"), data, follow=True)
 
     def test_signing_up_logs_you_in(self):
@@ -71,8 +86,11 @@ class PageTests(AuthTestCase):
         self.assertContains(response, "Welcome, thandi.")
 
     def test_signup_mistakes(self):
-        User.objects.create_user("Sipho")
+        User.objects.create_user("Sipho", "sipho@example.com")
         cases = [
+            {"email": ""},
+            {"email": "thandi"},
+            {"email": "SIPHO@example.com"},
             {"password2": "other"},
             {"password1": "1", "password2": "1"},
             {"username": "sipho"},
@@ -114,6 +132,62 @@ class PageTests(AuthTestCase):
         self.signup()
         for name in ("home", "signup", "rest_framework:login"):
             self.assertRedirects(self.client.get(reverse(name)), reverse("transactions"))
+
+
+class WelcomeEmailTests(AuthTestCase):
+    def test_sent_after_signing_up_on_the_website_or_api(self):
+        form = {"username": "thandi", "email": "thandi@example.com"}
+        self.client.post(reverse("signup"), {**form, "password1": PASSWORD, "password2": PASSWORD})
+        self.register("sipho")
+
+        self.assertEqual(
+            [message.to for message in mail.outbox], [["thandi@example.com"], ["sipho@example.com"]]
+        )
+        self.assertIn("http://testserver/transactions/", mail.outbox[0].body)
+
+    def test_not_sent_when_signing_up_fails(self):
+        self.register(password="short")
+        self.assertEqual(mail.outbox, [])
+
+    def test_signing_up_works_when_the_email_fails(self):
+        error = httpx.ConnectError("down")
+        with (
+            patch("accounts.emails.send_mail", side_effect=error),
+            self.assertLogs("accounts.emails", "ERROR"),
+        ):
+            self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(self.login().status_code, 200)
+
+
+class BrevoTests(SimpleTestCase):
+    def send(self, status):
+        message = mail.EmailMultiAlternatives(
+            "Hello", "Text", "ZAR Ledger <me@example.com>", ["you@example.com"]
+        )
+        message.attach_alternative("<p>HTML</p>", "text/html")
+        reply = httpx.Response(status, request=httpx.Request("POST", "https://test"))
+        with patch("accounts.brevo.httpx.post", return_value=reply) as post:
+            sent = EmailBackend(alias="default", api_key="secret").send_messages([message])
+        return sent, post.call_args.kwargs
+
+    def test_sends_what_brevo_expects(self):
+        sent, request = self.send(201)
+        self.assertEqual(sent, 1)
+        self.assertEqual(request["headers"], {"api-key": "secret"})
+        self.assertEqual(
+            request["json"],
+            {
+                "sender": {"name": "ZAR Ledger", "email": "me@example.com"},
+                "to": [{"email": "you@example.com"}],
+                "subject": "Hello",
+                "textContent": "Text",
+                "htmlContent": "<p>HTML</p>",
+            },
+        )
+
+    def test_a_refusal_is_an_error(self):
+        with self.assertRaises(httpx.HTTPStatusError):
+            self.send(401)
 
 
 class CreateAdminTests(TestCase):

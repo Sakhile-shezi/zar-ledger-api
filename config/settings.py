@@ -110,11 +110,16 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Files on Render are temporary, so never fall back to SQLite there.
+if os.environ.get('RENDER') and not os.environ.get('DATABASE_URL'):
+    raise ImproperlyConfigured('Set DATABASE_URL on the Render Environment page.')
+
 DATABASES = {
     # Uses DATABASE_URL when it is set, and a local SQLite file otherwise.
-    'default': dj_database_url.config(
-        default=f"sqlite:///{(BASE_DIR / 'db.sqlite3').as_posix()}",
-        conn_max_age=600,
+    'default': dj_database_url.parse(
+        os.environ.get('DATABASE_URL') or f"sqlite:///{(BASE_DIR / 'db.sqlite3').as_posix()}",
+        # Neon puts an idle database to sleep after 5 minutes.
+        conn_max_age=300,
         conn_health_checks=True,
     )
 }
@@ -170,11 +175,23 @@ if not DEBUG:
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
+
+if BREVO_API_KEY:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'accounts.brevo.EmailBackend',
+            'OPTIONS': {'api_key': BREVO_API_KEY},
+        },
+    }
+elif DEBUG:
+    # Print emails in the terminal instead of sending them.
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+else:
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.dummy.EmailBackend'}}
+
+# Must be a sender that is verified in Brevo.
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL') or 'ZAR Ledger <noreply@localhost>'
 
 
 LOGIN_URL = 'rest_framework:login'

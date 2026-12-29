@@ -1,0 +1,9 @@
+Welcome to ZAR Ledger. Your account is ready.
+
+To add your first entry, type what you paid, choose the currency and date, and
+click Save. The rand value is worked out for you.
+
+Open ZAR Ledger: {{ app_url }}
+
+If you didn't sign up, someone may have typed your address by mistake. You can
+ignore this email.

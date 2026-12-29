@@ -7,11 +7,12 @@ User = get_user_model()
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     class Meta:
         model = User
-        fields = ["id", "username", "password"]
+        fields = ["id", "username", "email", "password"]
         read_only_fields = ["id"]
 
     def validate_username(self, value: str) -> str:
@@ -19,9 +20,15 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("That username is already taken.")
         return value
 
+    def validate_email(self, value: str) -> str:
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("That email address already has an account.")
+        return value
+
     def validate(self, attrs):
         try:
-            validate_password(attrs["password"], User(username=attrs["username"]))
+            user = User(username=attrs["username"], email=attrs["email"])
+            validate_password(attrs["password"], user)
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"password": exc.messages}) from exc
         return attrs

@@ -7,6 +7,7 @@
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   {% include "field.html" with field=form.username %}
+  {% include "field.html" with field=form.email %}
   {% include "field.html" with field=form.password1 %}
   {% include "field.html" with field=form.password2 %}
   <p class="help">Keep your password somewhere safe. It can't be reset by email.</p>

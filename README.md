@@ -14,7 +14,7 @@ Built with Django and Django REST Framework.
 - Flags public holidays using [Nager.Date](https://date.nager.at)
 - Totals by category, and for public holidays versus ordinary days
 - Filters by date range, currency, category and holiday
-- Sign-up page and endpoint, with limits on repeated attempts
+- Sign-up with a welcome email, and limits on repeated attempts
 - JWT login for API clients, session login for the browser
 - Each user sees only their own transactions
 - Interactive API docs
@@ -119,14 +119,16 @@ them on every push.
 
 ## Deploying to Render
 
-[render.yaml](render.yaml) describes the web service and its PostgreSQL database.
+The app runs on [Render](https://render.com), with its database on
+[Neon](https://neon.com) and welcome emails sent through
+[Brevo](https://www.brevo.com).
 
-1. Push the project to GitHub.
-2. In Render, choose **New > Blueprint** and select the repository.
-3. Enter an admin username and password when asked, then apply.
+1. Create a Neon project and copy its connection string with connection pooling off.
+2. In Brevo, verify a sender address and create an API key.
+3. Push the project to GitHub.
+4. In Render, choose **New > Blueprint**, select the repository and fill in the values it asks for.
 
-Render's free database expires after 30 days. To keep data for longer, upgrade it
-or point `DATABASE_URL` at another PostgreSQL database.
+Without a Brevo key the app still works, but sends no emails.
 
 ## Project layout
 

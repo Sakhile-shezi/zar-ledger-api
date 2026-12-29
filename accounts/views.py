@@ -8,6 +8,7 @@ from rest_framework import generics, permissions
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .emails import send_welcome_email
 from .forms import SignupForm
 from .serializers import RegisterSerializer
 
@@ -38,6 +39,7 @@ class SignupPage(FormView):
             return self.form_invalid(form)
         user = form.save()
         login(self.request, user)
+        send_welcome_email(user, self.request)
         messages.success(
             self.request, f"Welcome, {user.get_username()}. Add the first thing you spent money on."
         )
@@ -63,6 +65,9 @@ class RegisterView(generics.CreateAPIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
     throttle_scope = "register"
+
+    def perform_create(self, serializer):
+        send_welcome_email(serializer.save(), self.request)
 
 
 class LoginView(TokenObtainPairView):
